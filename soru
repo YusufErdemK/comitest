@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# kullanım: ./soru <ders> [adet] [konu]
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [ $# -lt 1 ]; then
+    echo "kullanım: ./soru <ders> [adet] [konu]" >&2
+    exit 1
+fi
+
+ders=$1
+adet=${2:-1}
+konu=${3:-}
+
+if ! [[ $adet =~ ^[1-9][0-9]*$ ]]; then
+    echo "adet pozitif bir sayı olmalı: $adet" >&2
+    exit 1
+fi
+
+if [ "$(git branch --show-current)" != "ajanda" ]; then
+    git switch -q ajanda
+fi
+
+tarih=$(date +%F)
+saat=$(date +%H:%M)
+dosya="log/$tarih.md"
+mkdir -p log
+[ -f "$dosya" ] || printf '# %s\n\n' "$tarih" > "$dosya"
+
+aylar=(Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık)
+ay="${aylar[$((10#$(date +%m) - 1))]} $(date +%Y)"
+
+for ((i = 1; i <= adet; i++)); do
+    n=$(($(grep -c '^- ' "$dosya" || true) + 1))
+    printf -- '- %s | %s%s\n' "$saat" "$ders" "${konu:+ | $konu}" >> "$dosya"
+    ay_toplam=$(cat log/"$(date +%Y-%m)"-*.md | { grep -c '^- ' || true; })
+    sed -i "s/^| $ay | [0-9]* |$/| $ay | $ay_toplam |/" README.md
+    git add "$dosya" README.md
+    git commit -q -m "$ders: soru #$n${konu:+ ($konu)}"
+done
+
+echo "$adet soru kaydedildi, bugün toplam: $(grep -c '^- ' "$dosya")"
+
+if git remote get-url origin >/dev/null 2>&1; then
+    git push -q origin ajanda 2>/dev/null || echo "push başarısız, commitler yerelde bekliyor"
+fi

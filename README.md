@@ -4,7 +4,7 @@ Her commit çözülmüş bir soruya karşılık gelir. Günlük döküm log/ kla
 
 | Ay | Soru |
 | --- | ---: |
-| Aralık 2026 | 97 |
+| Aralık 2026 | 98 |
 | Ocak 2027 | 0 |
 | Şubat 2027 | 0 |
 | Mart 2027 | 0 |
